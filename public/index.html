@@ -2,77 +2,152 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <title>Đề tài 14 - Hệ thống xử lý video bất đồng bộ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaFlow Studio - Hệ thống xử lý video bất đồng bộ</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 850px; margin: 30px auto; padding: 0 15px; }
-    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 20px; background: #fafafa; }
-    button { padding: 8px 14px; cursor: pointer; background: #0066cc; color: white; border: none; border-radius: 4px; }
-    pre { background: #222; color: #0f0; padding: 12px; border-radius: 6px; overflow-x: auto; }
-    select, input { padding: 6px; margin-right: 8px; }
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --primary: #3b82f6;
+      --primary-hover: #2563eb; --success: #10b981; --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 30px 20px; }
+    .container { max-width: 1050px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    header h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+    .badge-arch { background: rgba(59,130,246,0.15); color: #60a5fa; padding: 6px 12px; border-radius: 20px; font-size: 13px; border: 1px solid rgba(59,130,246,0.3); }
+    .grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+    .card h2 { margin-top: 0; font-size: 16px; color: #e2e8f0; margin-bottom: 16px; }
+    input[type="text"], select { width: 100%; padding: 10px 12px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; color: white; margin-bottom: 12px; outline: none; }
+    .drop-zone { border: 2px dashed #475569; border-radius: 10px; padding: 24px; text-align: center; cursor: pointer; margin-bottom: 14px; transition: 0.2s; }
+    .drop-zone:hover { border-color: var(--primary); background: rgba(59,130,246,0.05); }
+    button { width: 100%; padding: 11px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    button:hover { background: var(--primary-hover); }
+    .btn-sm { width: auto; padding: 6px 12px; font-size: 12px; }
+    .video-item { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .video-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .status { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
+    .status.UPLOADED, .status.PENDING { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .status.PROCESSING { background: rgba(59,130,246,0.2); color: #60a5fa; }
+    .status.PROCESSED, .status.COMPLETED { background: rgba(16,185,129,0.2); color: #34d399; }
+    .progress-wrap { background: #1e293b; height: 8px; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); width: 0%; transition: width 0.4s ease; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    pre { background: #090d16; color: #38bdf8; padding: 12px; border-radius: 8px; font-size: 12px; overflow-x: auto; border: 1px solid #1e293b; margin-top: 14px; }
   </style>
 </head>
 <body>
-  <h2>Đề tài 14: Hệ thống xử lý video bất đồng bộ (RabbitMQ)</h2>
-  <div class="card">
-    <h3>1. Upload Video (POST /videos)</h3>
-    <input type="text" id="title" placeholder="Tên video..." />
-    <input type="file" id="videoFile" />
-    <button onclick="uploadVideo()">Upload Video</button>
+  <div class="container">
+    <header>
+      <h1>🎬 MediaFlow Studio <span style="font-weight:400;color:var(--muted);font-size:15px;">| Đề tài 14</span></h1>
+      <div class="badge-arch">RabbitMQ • Async Worker • REST API</div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>📤 1. Tải lên Video mới</h2>
+          <input type="text" id="title" placeholder="Nhập tiêu đề video (tùy chọn)..." />
+          <div class="drop-zone" onclick="document.getElementById('videoFile').click()">
+            <div id="fileLabel" style="color:var(--muted);font-size:14px;">📁 Bấm để chọn tệp Video từ máy tính</div>
+            <input type="file" id="videoFile" style="display:none" onchange="document.getElementById('fileLabel').textContent = '✅ ' + this.files[0].name" />
+          </div>
+          <button onclick="uploadVideo()">Upload lên hệ thống</button>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <h2>⚙️ 2. Log phản hồi API (JSON)</h2>
+          <pre id="jsonLog">// Sẵn sàng nhận thao tác...</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h2 style="margin:0;">🎞️ 3. Danh sách Video & Hàng đợi xử lý</h2>
+          <button class="btn-sm" style="background:#334155;" onclick="loadVideos()">🔄 Làm mới</button>
+        </div>
+        <div id="videoList" style="color:var(--muted);font-size:14px;">Đang tải danh sách...</div>
+      </div>
+    </div>
   </div>
-  <div class="card">
-    <h3>2. Tạo Job xử lý nền (POST /videos/{id}/jobs)</h3>
-    <input type="text" id="videoIdInput" placeholder="Dán Video ID vào đây..." size="38" />
-    <select id="taskType">
-      <option value="TRANSCODE_720P">Chuyển đổi chất lượng (720p)</option>
-      <option value="THUMBNAIL">Tạo ảnh đại diện (Thumbnail)</option>
-      <option value="METADATA">Trích xuất Metadata</option>
-    </select>
-    <button onclick="createJob()">Tạo Job</button>
-  </div>
-  <div class="card">
-    <h3>3. Theo dõi trạng thái Job & Danh sách Video</h3>
-    <button onclick="loadVideos()">Tải danh sách Video (GET /videos)</button>
-    <pre id="output">Kết quả API sẽ hiển thị tại đây...</pre>
-  </div>
+
   <script>
-    let pollTimer;
+    let activeTimers = {};
+
     async function uploadVideo() {
-      const file = document.getElementById('videoFile').files[0];
-      if (!file) return alert('Vui lòng chọn 1 file!');
+      const fileInput = document.getElementById('videoFile');
+      if (!fileInput.files[0]) return alert('Vui lòng chọn tệp trước!');
       const formData = new FormData();
-      formData.append('file', file);
-      formData.append('title', document.getElementById('title').value || file.name);
+      formData.append('file', fileInput.files[0]);
+      formData.append('title', document.getElementById('title').value || fileInput.files[0].name);
+
       const res = await fetch('/videos', { method: 'POST', body: formData });
       const data = await res.json();
-      document.getElementById('videoIdInput').value = data.id;
-      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+      document.getElementById('jsonLog').textContent = JSON.stringify(data, null, 2);
+      fileInput.value = '';
+      document.getElementById('fileLabel').textContent = '📁 Bấm để chọn tệp Video từ máy tính';
+      document.getElementById('title').value = '';
+      loadVideos();
     }
-    async function createJob() {
-      const videoId = document.getElementById('videoIdInput').value.trim();
-      const taskType = document.getElementById('taskType').value;
-      if (!videoId) return alert('Nhập Video ID trước!');
+
+    async function triggerJob(videoId, taskType) {
       const res = await fetch(`/videos/${videoId}/jobs`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ task_type: taskType })
       });
       const data = await res.json();
-      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+      document.getElementById('jsonLog').textContent = JSON.stringify(data, null, 2);
+
       if (data.jobId) {
-        clearInterval(pollTimer);
-        pollTimer = setInterval(async () => {
+        if (activeTimers[videoId]) clearInterval(activeTimers[videoId]);
+        activeTimers[videoId] = setInterval(async () => {
           const jRes = await fetch(`/jobs/${data.jobId}`);
-          const jData = await jRes.json();
-          document.getElementById('output').textContent = JSON.stringify(jData, null, 2);
-          if (jData.status === 'COMPLETED' || jData.status === 'FAILED') clearInterval(pollTimer);
-        }, 1500);
+          const job = await jRes.json();
+          document.getElementById('jsonLog').textContent = JSON.stringify(job, null, 2);
+
+          const bar = document.getElementById(`bar-${videoId}`);
+          const txt = document.getElementById(`jobtxt-${videoId}`);
+          if (bar) bar.style.width = `${job.progress}%`;
+          if (txt) txt.innerHTML = `Tác vụ <b>${job.task_type}</b>: <span class="status ${job.status}">${job.status}</span> (${job.progress}%)`;
+
+          if (job.status === 'COMPLETED' || job.status === 'FAILED') {
+            clearInterval(activeTimers[videoId]);
+            loadVideos();
+          }
+        }, 1000);
       }
     }
+
     async function loadVideos() {
       const res = await fetch('/videos');
-      const data = await res.json();
-      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+      const videos = await res.json();
+      const listEl = document.getElementById('videoList');
+      if (!videos.length) {
+        listEl.innerHTML = '<p>Chưa có video nào. Hãy tải lên ở cột bên trái!</p>';
+        return;
+      }
+      listEl.innerHTML = videos.map(v => `
+        <div class="video-item">
+          <div class="video-header">
+            <strong style="font-size:15px;">${v.title}</strong>
+            <span class="status ${v.status}">${v.status}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);">ID: ${v.id}</div>
+          <div id="jobtxt-${v.id}" style="font-size:12px;margin-top:8px;color:#cbd5e1;">Chọn tác vụ xử lý bất đồng bộ bên dưới:</div>
+          <div class="progress-wrap"><div class="progress-bar" id="bar-${v.id}" style="width:${v.status === 'PROCESSED' ? '100%' : '0%'}"></div></div>
+          <div class="actions">
+            <button class="btn-sm" onclick="triggerJob('${v.id}', 'TRANSCODE_720P')">⚡ Nén 720p</button>
+            <button class="btn-sm" style="background:#0ea5e9;" onclick="triggerJob('${v.id}', 'THUMBNAIL')">🖼️ Tạo Thumbnail</button>
+            <button class="btn-sm" style="background:#8b5cf6;" onclick="triggerJob('${v.id}', 'METADATA')">📊 Lấy Metadata</button>
+          </div>
+        </div>
+      `).join('');
     }
+
+    loadVideos();
   </script>
 </body>
 </html>
