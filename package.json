@@ -1,0 +1,16 @@
+{
+  "name": "de14-async-video-processing",
+  "version": "1.0.0",
+  "description": "He thong xu ly video bat dong bo voi RabbitMQ - De tai 14",
+  "scripts": {
+    "start:api": "node api.js",
+    "start:worker": "node worker.js"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.4",
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "sqlite3": "^5.1.7",
+    "uuid": "^10.0.0"
+  }
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Đề tài 14 - Hệ thống xử lý video bất đồng bộ</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 850px; margin: 30px auto; padding: 0 15px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 20px; background: #fafafa; }
+    button { padding: 8px 14px; cursor: pointer; background: #0066cc; color: white; border: none; border-radius: 4px; }
+    pre { background: #222; color: #0f0; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    select, input { padding: 6px; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <h2>Đề tài 14: Hệ thống xử lý video bất đồng bộ (RabbitMQ)</h2>
+  <div class="card">
+    <h3>1. Upload Video (POST /videos)</h3>
+    <input type="text" id="title" placeholder="Tên video..." />
+    <input type="file" id="videoFile" />
+    <button onclick="uploadVideo()">Upload Video</button>
+  </div>
+  <div class="card">
+    <h3>2. Tạo Job xử lý nền (POST /videos/{id}/jobs)</h3>
+    <input type="text" id="videoIdInput" placeholder="Dán Video ID vào đây..." size="38" />
+    <select id="taskType">
+      <option value="TRANSCODE_720P">Chuyển đổi chất lượng (720p)</option>
+      <option value="THUMBNAIL">Tạo ảnh đại diện (Thumbnail)</option>
+      <option value="METADATA">Trích xuất Metadata</option>
+    </select>
+    <button onclick="createJob()">Tạo Job</button>
+  </div>
+  <div class="card">
+    <h3>3. Theo dõi trạng thái Job & Danh sách Video</h3>
+    <button onclick="loadVideos()">Tải danh sách Video (GET /videos)</button>
+    <pre id="output">Kết quả API sẽ hiển thị tại đây...</pre>
+  </div>
+  <script>
+    let pollTimer;
+    async function uploadVideo() {
+      const file = document.getElementById('videoFile').files[0];
+      if (!file) return alert('Vui lòng chọn 1 file!');
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('title', document.getElementById('title').value || file.name);
+      const res = await fetch('/videos', { method: 'POST', body: formData });
+      const data = await res.json();
+      document.getElementById('videoIdInput').value = data.id;
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    }
+    async function createJob() {
+      const videoId = document.getElementById('videoIdInput').value.trim();
+      const taskType = document.getElementById('taskType').value;
+      if (!videoId) return alert('Nhập Video ID trước!');
+      const res = await fetch(`/videos/${videoId}/jobs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task_type: taskType })
+      });
+      const data = await res.json();
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+      if (data.jobId) {
+        clearInterval(pollTimer);
+        pollTimer = setInterval(async () => {
+          const jRes = await fetch(`/jobs/${data.jobId}`);
+          const jData = await jRes.json();
+          document.getElementById('output').textContent = JSON.stringify(jData, null, 2);
+          if (jData.status === 'COMPLETED' || jData.status === 'FAILED') clearInterval(pollTimer);
+        }, 1500);
+      }
+    }
+    async function loadVideos() {
+      const res = await fetch('/videos');
+      const data = await res.json();
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
