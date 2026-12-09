@@ -3,151 +3,193 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediaFlow Studio - Hệ thống xử lý video bất đồng bộ</title>
+  <title>MediaFlow Cloud - Hệ thống xử lý video bất đồng bộ</title>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8; --primary: #3b82f6;
-      --primary-hover: #2563eb; --success: #10b981; --warning: #f59e0b;
+      --bg: #070b14; --surface: #0f172a; --card: rgba(30, 41, 59, 0.7);
+      --border: rgba(148, 163, 184, 0.15); --text: #f8fafc; --muted: #94a3b8;
+      --primary: #3b82f6; --accent: #8b5cf6; --success: #10b981; --warning: #f59e0b;
     }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); margin: 0; padding: 30px 20px; }
-    .container { max-width: 1050px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    header h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
-    .badge-arch { background: rgba(59,130,246,0.15); color: #60a5fa; padding: 6px 12px; border-radius: 20px; font-size: 13px; border: 1px solid rgba(59,130,246,0.3); }
-    .grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; }
-    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
-    .card h2 { margin-top: 0; font-size: 16px; color: #e2e8f0; margin-bottom: 16px; }
-    input[type="text"], select { width: 100%; padding: 10px 12px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; color: white; margin-bottom: 12px; outline: none; }
-    .drop-zone { border: 2px dashed #475569; border-radius: 10px; padding: 24px; text-align: center; cursor: pointer; margin-bottom: 14px; transition: 0.2s; }
-    .drop-zone:hover { border-color: var(--primary); background: rgba(59,130,246,0.05); }
-    button { width: 100%; padding: 11px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-    button:hover { background: var(--primary-hover); }
-    .btn-sm { width: auto; padding: 6px 12px; font-size: 12px; }
-    .video-item { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
-    .video-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .status { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
-    .status.UPLOADED, .status.PENDING { background: rgba(245,158,11,0.2); color: #fbbf24; }
-    .status.PROCESSING { background: rgba(59,130,246,0.2); color: #60a5fa; }
-    .status.PROCESSED, .status.COMPLETED { background: rgba(16,185,129,0.2); color: #34d399; }
-    .progress-wrap { background: #1e293b; height: 8px; border-radius: 99px; overflow: hidden; margin: 10px 0; }
-    .progress-bar { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); width: 0%; transition: width 0.4s ease; }
-    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    pre { background: #090d16; color: #38bdf8; padding: 12px; border-radius: 8px; font-size: 12px; overflow-x: auto; border: 1px solid #1e293b; margin-top: 14px; }
+    * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #1e1b4b, #070b14 45%), #070b14;
+      color: var(--text); margin: 0; padding: 24px; min-height: 100vh;
+    }
+    .container { max-width: 1220px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 24px; background: var(--card); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; margin-bottom: 20px;
+    }
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
+    .logo-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+    }
+    .nav-links { display: flex; gap: 10px; align-items: center; }
+    .pill {
+      padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 600;
+      background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 8px #10b981; }
+
+    /* Live Architecture Pipeline */
+    .pipeline {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 24px; margin-bottom: 20px; overflow-x: auto;
+    }
+    .node {
+      flex: 1; text-align: center; padding: 10px 14px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 600; color: var(--muted); transition: 0.3s;
+    }
+    .node.active {
+      color: #fff; border-color: #3b82f6; background: rgba(59, 130, 246, 0.18);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.35); transform: translateY(-2px);
+    }
+    .arrow { color: #475569; font-weight: bold; }
+
+    /* Stats Row */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 850px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-val { font-size: 26px; font-weight: 700; margin-top: 6px; }
+
+    /* Main Grid */
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    @media (max-width: 950px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    }
+    .card h2 { margin: 0 0 16px 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    input[type="text"] {
+      width: 100%; padding: 11px 14px; background: #090e1a; border: 1px solid var(--border);
+      border-radius: 10px; color: white; margin-bottom: 12px; outline: none; font-size: 13px;
+    }
+    input[type="text"]:focus { border-color: var(--primary); }
+    .drop-zone {
+      border: 2px dashed rgba(99, 102, 241, 0.4); border-radius: 12px; padding: 26px 16px;
+      text-align: center; cursor: pointer; margin-bottom: 14px; transition: 0.25s;
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .drop-zone:hover, .drop-zone.drag { border-color: #60a5fa; background: rgba(59, 130, 246, 0.1); }
+    .btn-primary {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; color: white; font-weight: 600;
+      background: linear-gradient(135deg, #3b82f6, #6366f1); cursor: pointer; transition: 0.2s;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+    .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+
+    /* Video Item Card */
+    .video-item {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 14px; transition: 0.2s;
+    }
+    .video-item:hover { border-color: rgba(96, 165, 250, 0.4); }
+    .v-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+    .UPLOADED, .PENDING { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+    .PROCESSING { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+    .PROCESSED, .COMPLETED { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+
+    .progress-track { background: #1e293b; height: 8px; border-radius: 99px; overflow: hidden; margin: 12px 0; }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 99px; transition: width 0.4s ease;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6, #10b981);
+    }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .btn-action {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .btn-action:hover { background: #334155; border-color: #60a5fa; color: #fff; }
+    .btn-preview { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.35); }
+
+    pre {
+      font-family: 'JetBrains Mono', monospace; background: #050811; color: #38bdf8;
+      padding: 14px; border-radius: 10px; font-size: 11.5px; overflow-x: auto;
+      border: 1px solid var(--border); max-height: 250px; margin: 0;
+    }
+    video { width: 100%; border-radius: 10px; margin-top: 12px; border: 1px solid var(--border); max-height: 240px; background: #000; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>🎬 MediaFlow Studio <span style="font-weight:400;color:var(--muted);font-size:15px;">| Đề tài 14</span></h1>
-      <div class="badge-arch">RabbitMQ • Async Worker • REST API</div>
+      <div class="logo">
+        <div class="logo-icon">🎬</div>
+        <div>MediaFlow Cloud <span style="font-weight:400;color:var(--muted);font-size:13px;">| Đề tài 14</span></div>
+      </div>
+      <div class="nav-links">
+        <a href="http://localhost:15672" target="_blank" class="pill" style="background:rgba(249,115,22,0.12);color:#fb923c;border-color:rgba(249,115,22,0.3);">🐰 RabbitMQ Admin</a>
+        <div class="pill"><span class="dot"></span> System Online</div>
+      </div>
     </header>
+
+    <!-- Luồng kiến trúc trực quan -->
+    <div class="pipeline">
+      <div class="node" id="node-client">1. Client Web</div>
+      <div class="arrow">➔</div>
+      <div class="node" id="node-api">2. Media API (REST)</div>
+      <div class="arrow">➔</div>
+      <div class="node" id="node-mq">3. RabbitMQ Queue</div>
+      <div class="arrow">➔</div>
+      <div class="node" id="node-worker">4. Media Worker</div>
+      <div class="arrow">➔</div>
+      <div class="node" id="node-storage">5. Storage & SQLite</div>
+    </div>
+
+    <!-- Thống kê -->
+    <div class="stats">
+      <div class="stat-card"><div class="stat-label">Tổng số Video</div><div class="stat-val" id="st-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">Đã hoàn tất xử lý</div><div class="stat-val" style="color:#34d399" id="st-done">0</div></div>
+      <div class="stat-card"><div class="stat-label">Đang chờ / Xử lý</div><div class="stat-val" style="color:#fbbf24" id="st-wait">0</div></div>
+      <div class="stat-card"><div class="stat-label">Message Broker</div><div class="stat-val" style="font-size:18px;color:#60a5fa;margin-top:10px;">RabbitMQ 3.x</div></div>
+    </div>
 
     <div class="grid">
       <div>
         <div class="card">
-          <h2>📤 1. Tải lên Video mới</h2>
-          <input type="text" id="title" placeholder="Nhập tiêu đề video (tùy chọn)..." />
-          <div class="drop-zone" onclick="document.getElementById('videoFile').click()">
-            <div id="fileLabel" style="color:var(--muted);font-size:14px;">📁 Bấm để chọn tệp Video từ máy tính</div>
-            <input type="file" id="videoFile" style="display:none" onchange="document.getElementById('fileLabel').textContent = '✅ ' + this.files[0].name" />
+          <h2>📤 Tải lên Media mới</h2>
+          <input type="text" id="title" placeholder="Đặt tiêu đề cho video..." />
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('videoFile').click()">
+            <div style="font-size:28px;margin-bottom:6px;">☁️</div>
+            <div id="fileLabel" style="font-size:13px;color:#cbd5e1;font-weight:500;">Kéo thả hoặc bấm để chọn tệp Video</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;">Hỗ trợ MP4, MOV, AVI, MKV...</div>
+            <input type="file" id="videoFile" style="display:none" onchange="selectFile(this.files[0])" />
           </div>
-          <button onclick="uploadVideo()">Upload lên hệ thống</button>
+          <button class="btn-primary" onclick="uploadVideo()">🚀 Tải lên & Lưu trữ</button>
         </div>
 
         <div class="card" style="margin-top:20px;">
-          <h2>⚙️ 2. Log phản hồi API (JSON)</h2>
-          <pre id="jsonLog">// Sẵn sàng nhận thao tác...</pre>
+          <h2>💻 API Inspector (JSON Live)</h2>
+          <pre id="jsonLog">// Sẵn sàng theo dõi luồng dữ liệu...</pre>
         </div>
       </div>
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-          <h2 style="margin:0;">🎞️ 3. Danh sách Video & Hàng đợi xử lý</h2>
-          <button class="btn-sm" style="background:#334155;" onclick="loadVideos()">🔄 Làm mới</button>
+          <h2 style="margin:0;">🎞️ Danh sách Video & Hàng đợi Job</h2>
+          <button class="btn-action" onclick="loadVideos()">🔄 Làm mới danh sách</button>
         </div>
-        <div id="videoList" style="color:var(--muted);font-size:14px;">Đang tải danh sách...</div>
+        <div id="videoList"></div>
       </div>
     </div>
   </div>
 
   <script>
-    let activeTimers = {};
+    let timers = {};
 
-    async function uploadVideo() {
-      const fileInput = document.getElementById('videoFile');
-      if (!fileInput.files[0]) return alert('Vui lòng chọn tệp trước!');
-      const formData = new FormData();
-      formData.append('file', fileInput.files[0]);
-      formData.append('title', document.getElementById('title').value || fileInput.files[0].name);
-
-      const res = await fetch('/videos', { method: 'POST', body: formData });
-      const data = await res.json();
-      document.getElementById('jsonLog').textContent = JSON.stringify(data, null, 2);
-      fileInput.value = '';
-      document.getElementById('fileLabel').textContent = '📁 Bấm để chọn tệp Video từ máy tính';
-      document.getElementById('title').value = '';
-      loadVideos();
-    }
-
-    async function triggerJob(videoId, taskType) {
-      const res = await fetch(`/videos/${videoId}/jobs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ task_type: taskType })
-      });
-      const data = await res.json();
-      document.getElementById('jsonLog').textContent = JSON.stringify(data, null, 2);
-
-      if (data.jobId) {
-        if (activeTimers[videoId]) clearInterval(activeTimers[videoId]);
-        activeTimers[videoId] = setInterval(async () => {
-          const jRes = await fetch(`/jobs/${data.jobId}`);
-          const job = await jRes.json();
-          document.getElementById('jsonLog').textContent = JSON.stringify(job, null, 2);
-
-          const bar = document.getElementById(`bar-${videoId}`);
-          const txt = document.getElementById(`jobtxt-${videoId}`);
-          if (bar) bar.style.width = `${job.progress}%`;
-          if (txt) txt.innerHTML = `Tác vụ <b>${job.task_type}</b>: <span class="status ${job.status}">${job.status}</span> (${job.progress}%)`;
-
-          if (job.status === 'COMPLETED' || job.status === 'FAILED') {
-            clearInterval(activeTimers[videoId]);
-            loadVideos();
-          }
-        }, 1000);
-      }
-    }
-
-    async function loadVideos() {
-      const res = await fetch('/videos');
-      const videos = await res.json();
-      const listEl = document.getElementById('videoList');
-      if (!videos.length) {
-        listEl.innerHTML = '<p>Chưa có video nào. Hãy tải lên ở cột bên trái!</p>';
-        return;
-      }
-      listEl.innerHTML = videos.map(v => `
-        <div class="video-item">
-          <div class="video-header">
-            <strong style="font-size:15px;">${v.title}</strong>
-            <span class="status ${v.status}">${v.status}</span>
-          </div>
-          <div style="font-size:12px;color:var(--muted);">ID: ${v.id}</div>
-          <div id="jobtxt-${v.id}" style="font-size:12px;margin-top:8px;color:#cbd5e1;">Chọn tác vụ xử lý bất đồng bộ bên dưới:</div>
-          <div class="progress-wrap"><div class="progress-bar" id="bar-${v.id}" style="width:${v.status === 'PROCESSED' ? '100%' : '0%'}"></div></div>
-          <div class="actions">
-            <button class="btn-sm" onclick="triggerJob('${v.id}', 'TRANSCODE_720P')">⚡ Nén 720p</button>
-            <button class="btn-sm" style="background:#0ea5e9;" onclick="triggerJob('${v.id}', 'THUMBNAIL')">🖼️ Tạo Thumbnail</button>
-            <button class="btn-sm" style="background:#8b5cf6;" onclick="triggerJob('${v.id}', 'METADATA')">📊 Lấy Metadata</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    loadVideos();
-  </script>
-</body>
-</html>
+    function highlightNodes(ids) {
+      document.querySelectorAll('.node').forEach(n => n.classList.remove('active'));
